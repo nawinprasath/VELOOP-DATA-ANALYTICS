@@ -62,6 +62,7 @@ NAV = {
     "👥  User Engagement": "User Engagement",
     "✅  Task Performance": "Task Performance",
     "🧩  Feature Usage": "Feature Usage",
+    "🎁  Product Activity": "Product Activity",
     "🛡️  Data Quality": "Data Quality",
 }
 
@@ -407,6 +408,71 @@ elif page == "Feature Usage":
         table(ranked)
         note(f"Most used feature: <b>{top_feature}</b>")
 
+elif page == "Product Activity":
+    header("Product Activity", "Available rewards signals and data coverage")
+    note("All figures on this page come from supplied simulated datasets. They describe recorded activity signals only; they do not represent actual VELOOP transactions, balances, payouts, or business performance.")
+
+    reward_event_count = None
+    if has(events, "reward_related_flag"):
+        reward_event_count = int(
+            events["reward_related_flag"].astype(str).str.strip().str.lower().eq("yes").sum()
+        )
+
+    reward_claim_rows = None
+    reward_claim_users = None
+    if has(daily, "daily_reward_claimed"):
+        claim_mask = daily["daily_reward_claimed"].astype(str).str.strip().str.lower().eq("yes")
+        reward_claim_rows = int(claim_mask.sum())
+        reward_claim_users = int(daily.loc[claim_mask, "user_id"].nunique()) if "user_id" in daily.columns else None
+
+    kpis([
+        ("Reward-Related Events", f"{reward_event_count:,}" if reward_event_count is not None else "Unavailable",
+         "Simulated event flag"),
+        ("Daily Reward-Claim Records", f"{reward_claim_rows:,}" if reward_claim_rows is not None else "Unavailable",
+         "Rows marked Yes; not payout transactions"),
+        ("Users With a Claim Record", f"{reward_claim_users:,}" if reward_claim_users is not None else "Unavailable",
+         "Distinct users in claim-marked rows"),
+    ])
+
+    if has(daily, "activity_date", "reward_activity_count"):
+        reward_daily = daily.copy()
+        reward_daily["activity_date"] = pd.to_datetime(reward_daily["activity_date"], errors="coerce")
+        reward_daily["reward_activity_count"] = pd.to_numeric(reward_daily["reward_activity_count"], errors="coerce")
+        reward_daily = reward_daily.dropna(subset=["activity_date", "reward_activity_count"])
+        if not reward_daily.empty:
+            trend = reward_daily.groupby("activity_date")["reward_activity_count"].sum()
+            section("Recorded Reward Activity Trend")
+            show(line(trend, "Reward activity signals"))
+            note("This trend sums the simulated reward_activity_count field. It does not indicate reward value, wallet credit, or successful payout.")
+    elif reward_event_count is None:
+        missing_data("Reward activity fields are unavailable in the processed datasets.")
+
+    section("Coverage for Requested Business Areas")
+    coverage = []
+    for label, column in [("Referral activity", "referral_activity_count"), ("Wallet activity", "wallet_activity_count")]:
+        if column not in daily.columns:
+            coverage.append({"Area": label, "Available signal": "No matching field", "Status": "Data unavailable"})
+            continue
+        recorded = pd.to_numeric(daily[column], errors="coerce").dropna()
+        if recorded.empty:
+            coverage.append({"Area": label, "Available signal": column, "Status": "Field is present but contains no recorded values"})
+        else:
+            coverage.append({"Area": label, "Available signal": column, "Status": f"{int(recorded.gt(0).sum()):,} rows with activity; simulated signal only"})
+
+    withdrawal_fields = [column for column in daily.columns if "withdraw" in column.lower()]
+    coverage.append({
+        "Area": "Withdrawals",
+        "Available signal": ", ".join(withdrawal_fields) if withdrawal_fields else "No withdrawal dataset or field",
+        "Status": "Data unavailable" if not withdrawal_fields else "Field available; business definition requires verification",
+    })
+    coverage.append({
+        "Area": "Reward value / wallet credits",
+        "Available signal": "No transaction amount or balance fields",
+        "Status": "Data unavailable",
+    })
+    table(pd.DataFrame(coverage))
+    note("To calculate conversions, balances, reward value, or withdrawals, the project needs transaction-level records and confirmed business definitions. No missing business metrics are estimated.")
+
 elif page == "Data Quality":
     header("Data Quality", "Dataset profiling and data quality monitoring")
 
@@ -415,53 +481,148 @@ elif page == "Data Quality":
         "Task Activity": tasks, "Feature Events": events,
         "Feature Usage": features, "Milestones": milestones,
     }
-    quality_df = pd.DataFrame([{
-        "Dataset": n, "Rows": len(df), "Columns": len(df.columns),
-        "Missing Values": int(df.isnull().sum().sum()),
-        "Duplicate Rows": int(df.duplicated().sum()),
-    } for n, df in datasets.items()])
+
+    # These checks describe only the data properties shown here. Missing values
+    # can be expected for optional fields, so they are surfaced for review rather
+    # than automatically treated as defects.
+    quality_rows = []
+    for name, df in datasets.items():
+        cell_count = len(df) * len(df.columns)
+        missing_count = int(df.isna().sum().sum())
+        duplicate_count = int(df.duplicated().sum()) if not df.empty else 0
+        missing_pct = (missing_count / cell_count * 100) if cell_count else 0.0
+        status = "No rows loaded" if df.empty else (
+            "Review" if missing_count or duplicate_count else "Profile clean"
+        )
+        quality_rows.append({
+            "Dataset": name,
+            "Rows": len(df),
+            "Columns": len(df.columns),
+            "Missing Values": missing_count,
+            "Missing Cells (%)": f"{missing_pct:.2f}%" if cell_count else "—",
+            "Duplicate Rows": duplicate_count,
+            "Profile Status": status,
+        })
+    quality_df = pd.DataFrame(quality_rows)
+
+    total_cells = sum(len(df) * len(df.columns) for df in datasets.values())
+    total_missing = int(quality_df["Missing Values"].sum())
+    total_missing_pct = total_missing / total_cells * 100 if total_cells else 0.0
 
     kpis([
-        ("Total Datasets", f"{len(datasets):,}", None),
+        ("Datasets With Rows", f"{sum(not df.empty for df in datasets.values()):,} / {len(datasets):,}", None),
         ("Total Records", f"{int(quality_df['Rows'].sum()):,}", None),
-        ("Missing Values", f"{int(quality_df['Missing Values'].sum()):,}", None),
+        ("Missing Values", f"{total_missing:,}", f"{total_missing_pct:.2f}% of all cells"),
         ("Exact Duplicate Rows", f"{int(quality_df['Duplicate Rows'].sum()):,}", None),
     ])
 
     section("Dataset Quality Summary")
     table(quality_df)
+    note("Profile Status uses a simple, visible rule: Profile clean means no missing cells and no exact duplicate rows; Review means at least one was found; No rows loaded means the CSV was unavailable or had no rows. Missingness may be expected in optional fields. This is a profiling summary, not a certification of overall data quality.")
 
     c1, c2 = st.columns(2)
     with c1:
         section("Missing Values by Dataset")
         mc = quality_df[quality_df["Missing Values"] > 0].set_index("Dataset")["Missing Values"]
         if mc.empty:
-            note("✅ No missing values found.")
+            note("✅ No missing values found in the loaded datasets.")
         else:
             show(bar(mc, "Missing values", horizontal=True))
     with c2:
         section("Missing Values by Column")
-        details = [{"Dataset": n, "Column": c, "Missing Values": int(k)}
-                   for n, df in datasets.items() for c, k in df.isnull().sum().items() if k > 0]
+        details = []
+        for name, df in datasets.items():
+            if df.empty:
+                continue
+            for column, count in df.isna().sum().items():
+                if count > 0:
+                    pct = count / len(df) * 100
+                    details.append({
+                        "Dataset": name, "Column": column,
+                        "Missing Values": int(count), "Rows Missing (%)": f"{pct:.2f}%",
+                    })
         if details:
             table(pd.DataFrame(details).sort_values("Missing Values", ascending=False))
         else:
-            note("✅ All columns are complete.")
+            note("✅ All columns in loaded datasets are complete.")
 
-    section("Data Quality Findings")
-    findings = pd.DataFrame([
-        {"Finding": "Completed tasks exceed daily task count", "Affected Records": 423,
-         "Status": "Open - Investigation Required"},
-        {"Finding": "Daily task count differs from raw task activity", "Affected Records": 282,
-         "Status": "Open - Definition Verification Required"},
-        {"Finding": "Daily session duration exceeds raw session duration by more than expected",
-         "Affected Records": 15, "Status": "Open - Investigation Required"},
-        {"Finding": "Daily records unmatched using session start date", "Affected Records": 5,
-         "Status": "Open - Date Attribution Verification"},
-        {"Finding": "Event sequence non-increasing transitions", "Affected Records": 15556,
-         "Status": "Open - Event Order Verification"},
-    ])
-    table(findings)
-    note("Findings are based on simulated data audits. Affected record counts represent "
-         "investigation results, not confirmed production defects. Missing values and "
-         "duplicate rows above are calculated live from the processed CSV files.")
+    section("Validation Checks")
+    checks = []
+
+    def add_check(name, affected, recommendation):
+        affected = int(affected)
+        checks.append({
+            "Check": name,
+            "Affected Records": affected,
+            "Result": "Pass" if affected == 0 else "Review",
+            "Recommended Action": "No action indicated by this check." if affected == 0 else recommendation,
+        })
+
+    def check_unique(dataset_name, df, column):
+        if column not in df.columns:
+            checks.append({"Check": f"Unique {dataset_name}.{column}", "Affected Records": "—",
+                           "Result": "Pending verification", "Recommended Action": "Expected key column is unavailable."})
+            return
+        non_null = df[column].dropna()
+        add_check(f"Unique {dataset_name}.{column}", non_null.duplicated(keep=False).sum(),
+                  "Review repeated identifiers before using this field as a record key.")
+
+    def check_reference(source_name, source_df, source_column, target_name, target_df, target_column):
+        label = f"{source_name}.{source_column} references {target_name}.{target_column}"
+        if source_column not in source_df.columns or target_column not in target_df.columns or target_df.empty:
+            checks.append({"Check": label, "Affected Records": "—", "Result": "Pending verification",
+                           "Recommended Action": "Required source or reference column is unavailable."})
+            return
+        source_values = source_df[source_column].dropna()
+        target_values = set(target_df[target_column].dropna())
+        add_check(label, (~source_values.isin(target_values)).sum(),
+                  "Check whether the missing parent records should be restored or filtered.")
+
+    # Candidate record keys are explicit in these processed CSV schemas.
+    check_unique("Users", users, "user_id")
+    check_unique("Sessions", sessions, "session_id")
+    check_unique("Task Activity", tasks, "activity_id")
+    check_unique("Feature Events", events, "event_id")
+    check_unique("Feature Usage", features, "feature_name")
+
+    # Foreign-key checks use matching user_id and session_id fields present in the files.
+    for dataset_name, df in [("Daily Activity", daily), ("Sessions", sessions),
+                             ("Task Activity", tasks), ("Feature Events", events),
+                             ("Milestones", milestones)]:
+        check_reference(dataset_name, df, "user_id", "Users", users, "user_id")
+    for dataset_name, df in [("Task Activity", tasks), ("Feature Events", events),
+                             ("Milestones", milestones)]:
+        check_reference(dataset_name, df, "session_id", "Sessions", sessions, "session_id")
+
+    # The daily aggregate exposes both task counts, so this comparison is direct.
+    if has(daily, "completed_task_count", "task_count"):
+        completed = pd.to_numeric(daily["completed_task_count"], errors="coerce")
+        total = pd.to_numeric(daily["task_count"], errors="coerce")
+        invalid = completed.notna() & total.notna() & (completed > total)
+        add_check("Daily completed_task_count does not exceed task_count", invalid.sum(),
+                  "Inspect affected daily rows and confirm the aggregation logic.")
+    else:
+        checks.append({"Check": "Daily completed_task_count does not exceed task_count", "Affected Records": "—",
+                       "Result": "Pending verification", "Recommended Action": "Required daily count columns are unavailable."})
+
+    # Count fields and durations should not be negative; only named count/duration columns are checked.
+    for dataset_name, df in datasets.items():
+        for column in df.columns:
+            if column.endswith("_count") or column in {"session_duration_minutes", "session_duration_seconds"}:
+                numeric = pd.to_numeric(df[column], errors="coerce")
+                add_check(f"Non-negative {dataset_name}.{column}", (numeric < 0).sum(),
+                          "Review negative counts or durations in the source rows.")
+
+    # These earlier audit ideas need a confirmed business rule before a record count is meaningful.
+    pending_checks = [
+        ("Daily task_count versus raw task activity", "The date field used to assign a task to a daily row is not specified."),
+        ("Daily activity duration versus raw session duration", "The aggregation, overlap, and unit rules are not specified."),
+        ("Daily records matched to session start dates", "Date attribution and timezone rules are not specified."),
+        ("Event sequence_number order", "The required ordering/grouping rule for sequence_number is not specified."),
+    ]
+    for name, reason in pending_checks:
+        checks.append({"Check": name, "Affected Records": "—", "Result": "Pending verification",
+                       "Recommended Action": reason})
+
+    table(pd.DataFrame(checks))
+    note("Affected record counts above are calculated from the currently loaded CSVs. Pending verification means the available columns do not define a safe comparison rule; no count is guessed. Rewards, Wallet, Withdrawals and Referral business metrics remain unavailable from these datasets.")

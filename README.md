@@ -1,42 +1,49 @@
+# VELOOP Rewards Analytics Dashboard
 
-# VELOOP – Rewards Analytics Platform
+An interactive Streamlit dashboard and data analytics pipeline for exploring user engagement, sessions, task performance, feature usage, simulated reward activity, and data quality.
 
-An interactive data analytics platform built using Python, Pandas, and Streamlit to analyze simulated user engagement, sessions, task performance, feature usage, and data quality for the VELOOP Rewards platform.
+> **Data note:** The supplied datasets are simulated. Dashboard metrics describe those files only and must not be treated as actual VELOOP production performance.
 
 ## Live Dashboard
 
-[Open VELOOP Rewards Analytics Dashboard](https://veloop-rewards-analytics.streamlit.app/)
+[Open the VELOOP Rewards Analytics Dashboard](https://veloop-rewards-analytics.streamlit.app/)
 
-## Project Overview
+## Dashboard Pages
 
-This project focuses on transforming raw simulated user behavior data into structured datasets and meaningful business insights through data preprocessing, exploratory analysis, data quality validation, and interactive visualization.
+- **Executive Overview:** Summary metrics and dataset snapshot.
+- **User Engagement:** Daily and weekly activity and session trends.
+- **Task Performance:** Task status distribution and failure reasons.
+- **Feature Usage:** Feature event and adoption comparisons.
+- **Product Activity:** Simulated reward-related event and claim signals, plus coverage status for requested product areas.
+- **Data Quality:** Dynamic missing-value and duplicate profiling, supported validation checks, recommendations, and checks pending a confirmed business rule.
 
-## Key Features
+## Data Scope and Limitations
 
-- Executive Overview – Platform performance metrics.
-- User Engagement – Daily and weekly user activity trends.
-- Task Performance – Task status distribution and failure analysis.
-- Feature Usage – Feature adoption and usage comparisons.
-- Data Quality – Missing values and data validation findings.
+The dashboard uses seven processed CSV files in `data/processed/`. The public repository does not include the original Excel workbooks.
 
-## Technology Stack
+- Reward-related event flags and daily reward claim markers support activity counts only. They do not provide reward amounts, wallet credits, or payout transactions.
+- The `referral_activity_count` and `wallet_activity_count` columns are present in the supplied daily activity file but contain no recorded values.
+- No withdrawal dataset or withdrawal field is present.
+- Referral conversion, wallet balance, reward value, and withdrawal analytics need transaction-level data and confirmed business definitions. They are shown as unavailable; no business figures are inferred.
+- Data Quality checks report properties of the supplied files. A check is marked pending verification when the files do not define a safe comparison rule.
 
-- Python
-- Pandas
-- NumPy
-- Streamlit
-- Matplotlib
-- Jupyter Notebook
-- GitHub
+## Run Locally
+
+```bash
+git clone https://github.com/nawinprasath/VELOOP-DATA-ANALYTICS.git
+cd VELOOP-DATA-ANALYTICS
+pip install -r requirements.txt
+streamlit run dashboard/app.py
+```
+
+Keep the `data/processed/` directory alongside `dashboard/app.py` as shown below. To rerun the raw-data pipeline, provide the approved source workbooks in the locations expected by the notebook; those workbooks are not published in this repository.
 
 ## Project Structure
 
 ```text
 VELOOP-DATA-ANALYTICS/
-│
 ├── dashboard/
 │   └── app.py
-│
 ├── data/
 │   └── processed/
 │       ├── daily_activity.csv
@@ -46,62 +53,22 @@ VELOOP-DATA-ANALYTICS/
 │       ├── sessions.csv
 │       ├── task_activity.csv
 │       └── users.csv
-│
 ├── notebooks/
 │   └── VELOOP_Data_Pipeline.ipynb
-│
+├── outputs/
+│   └── dashboard_screenshots/
 ├── requirements.txt
 └── README.md
 ```
 
-## Installation and Local Execution
-
-1. Clone the repository:
-
-```bash
-git clone https://github.com/nawinprasath/VELOOP-DATA-ANALYTICS.git
-```
-
-2. Navigate to the project directory:
-
-```bash
-cd VELOOP-DATA-ANALYTICS
-```
-
-3. Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-4. Run the Streamlit dashboard:
-
-```bash
-streamlit run dashboard/app.py
-```
-
-## Data Sources
-
-The project uses simulated datasets containing user, session, task activity, feature event, feature usage, milestone, and daily activity information.
-
-**Note:** The dashboard is based on simulated datasets and does not represent verified production customer data. Rewards, wallet, withdrawals, and referral analytics remain pending because their datasets are unavailable.
-
-## Deployment
-
-The interactive dashboard is deployed using Streamlit Community Cloud.
-
-**Live URL:** https://veloop-rewards-analytics.streamlit.app/
-
 ## Project Status
 
-- Data preprocessing: Completed
-- Data quality analysis: Completed
-- Interactive dashboard: Completed
-- GitHub repository: Available
-- Cloud deployment: Successful
+- Data cleaning and processed datasets: included.
+- Interactive dashboard and data quality profiling: available in this repository.
+- Product analytics backed by actual rewards, wallet, withdrawal, or referral transactions: pending source data and business definitions.
+- GitHub source: [nawinprasath/VELOOP-DATA-ANALYTICS](https://github.com/nawinprasath/VELOOP-DATA-ANALYTICS).
+- Dashboard: [veloop-rewards-analytics.streamlit.app](https://veloop-rewards-analytics.streamlit.app/).
 
 ## Author
 
 Nawin Prasath
-
-GitHub: https://github.com/nawinprasath
