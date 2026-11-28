@@ -300,8 +300,8 @@ if page == "Executive Overview":
                       "Feature Usage": features, "Milestones": milestones}.items()])
     table(snap)
 
-    note("Rewards, Wallet, Withdrawals and Referral analytics are pending because their "
-         "datasets are not currently available.")
+    note("Transaction-level Rewards, Wallet, Withdrawals and Referral metrics need additional source data. "
+         "See Product Activity for the simulated activity signals available in the supplied files.")
 
 elif page == "User Engagement":
     header("User Engagement", "Analyze daily user activity and session behaviour")
@@ -449,15 +449,38 @@ elif page == "Product Activity":
 
     section("Coverage for Requested Business Areas")
     coverage = []
-    for label, column in [("Referral activity", "referral_activity_count"), ("Wallet activity", "wallet_activity_count")]:
-        if column not in daily.columns:
+    signal_fields = [
+        ("Referral activity", "referral_activity_count", "referral_activity"),
+        ("Wallet activity", "wallet_activity_count", "wallet_activity"),
+    ]
+    for label, count_column, flag_column in signal_fields:
+        if count_column in daily.columns:
+            recorded = pd.to_numeric(daily[count_column], errors="coerce").dropna()
+            if not recorded.empty:
+                coverage.append({
+                    "Area": label,
+                    "Available signal": count_column,
+                    "Status": f"{int(recorded.gt(0).sum()):,} rows with activity; simulated signal only",
+                })
+                continue
+        if flag_column not in daily.columns and count_column not in daily.columns:
             coverage.append({"Area": label, "Available signal": "No matching field", "Status": "Data unavailable"})
             continue
-        recorded = pd.to_numeric(daily[column], errors="coerce").dropna()
-        if recorded.empty:
-            coverage.append({"Area": label, "Available signal": column, "Status": "Field is present but contains no recorded values"})
+        if flag_column in daily.columns:
+            flags = daily[flag_column].astype(str).str.strip().str.lower()
+            known = flags.isin({"yes", "no"})
+            yes_rows = int(flags.eq("yes").sum())
+            known_rows = int(known.sum())
+            if known_rows:
+                coverage.append({
+                    "Area": label,
+                    "Available signal": flag_column,
+                    "Status": f"{yes_rows:,} of {known_rows:,} rows marked Yes; simulated flag only",
+                })
+            else:
+                coverage.append({"Area": label, "Available signal": flag_column, "Status": "Field is present but contains no Yes/No values"})
         else:
-            coverage.append({"Area": label, "Available signal": column, "Status": f"{int(recorded.gt(0).sum()):,} rows with activity; simulated signal only"})
+            coverage.append({"Area": label, "Available signal": count_column, "Status": "Field is present but contains no recorded values"})
 
     withdrawal_fields = [column for column in daily.columns if "withdraw" in column.lower()]
     coverage.append({

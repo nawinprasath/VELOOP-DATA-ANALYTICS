@@ -22,7 +22,7 @@ An interactive Streamlit dashboard and data analytics pipeline for exploring use
 The dashboard uses seven processed CSV files in `data/processed/`. The public repository does not include the original Excel workbooks.
 
 - Reward-related event flags and daily reward claim markers support activity counts only. They do not provide reward amounts, wallet credits, or payout transactions.
-- The `referral_activity_count` and `wallet_activity_count` columns are present in the supplied daily activity file but contain no recorded values.
+- Daily activity contains simulated `referral_activity` and `wallet_activity` Yes/No flags. These show activity signals only; they do not establish referral conversion, wallet balances, or transaction amounts.
 - No withdrawal dataset or withdrawal field is present.
 - Referral conversion, wallet balance, reward value, and withdrawal analytics need transaction-level data and confirmed business definitions. They are shown as unavailable; no business figures are inferred.
 - Data Quality checks report properties of the supplied files. A check is marked pending verification when the files do not define a safe comparison rule.
