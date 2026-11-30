@@ -1,6 +1,6 @@
 # VELOOP Rewards Analytics Dashboard
 
-An interactive Streamlit dashboard and data analytics pipeline for exploring user engagement, sessions, task performance, feature usage, simulated reward activity, and data quality.
+An interactive Streamlit dashboard and source-data analysis notebook for exploring user engagement, sessions, task performance, feature usage, simulated reward activity, and data quality across seven processed CSV datasets.
 
 > **Data note:** The supplied datasets are simulated. Dashboard metrics describe those files only and must not be treated as actual VELOOP production performance.
 
@@ -27,6 +27,12 @@ The dashboard uses seven processed CSV files in `data/processed/`. The public re
 - Referral conversion, wallet balance, reward value, and withdrawal analytics need transaction-level data and confirmed business definitions. They are shown as unavailable; no business figures are inferred.
 - Data Quality checks report properties of the supplied files. A check is marked pending verification when the files do not define a safe comparison rule.
 
+## Verified Data Quality Profile
+
+The seven processed CSVs currently contain **65,944 rows**, **11,953 missing cells**, and **0 exact duplicate rows**. Missing cells are concentrated in Task Activity (10,494), Users (953), Sessions (466), and Milestones (40). These are missing-cell counts, not a count of confirmed defects. The Data Quality page shows observed status or event patterns separately from fields that still need review.
+
+Candidate record keys are unique and non-null in the supplied files. User and session references match their parent datasets wherever the reference is present, and rows with a session reference use that session's recorded user. These checks describe the published simulated CSVs and do not establish production data quality.
+
 ## Run Locally
 
 ```bash
@@ -36,7 +42,26 @@ pip install -r requirements.txt
 streamlit run dashboard/app.py
 ```
 
-Keep the `data/processed/` directory alongside `dashboard/app.py` as shown below. To rerun the raw-data pipeline, provide the approved source workbooks in the locations expected by the notebook; those workbooks are not published in this repository.
+Keep the `data/processed/` directory at the repository root; the dashboard also supports a copy under `dashboard/data/processed/`. The notebook and CSV rebuild script expect the source workbooks at:
+
+```text
+data/raw/VELoop_Rewards_Data_01.xlsx
+data/raw/VELOOP_Simulated_User_Behavior_1000.xlsx
+```
+
+The supplied source workbooks are kept locally in `data/raw/` and ignored by Git, so they are not added to public commits. If you have the files, add them to that folder. The notebook reports their expected locations when they are missing. To check source sheet schemas without writing files, run:
+
+```bash
+python scripts/build_processed_data.py
+```
+
+After reviewing the schema summary, rebuild the processed CSVs explicitly with:
+
+```bash
+python scripts/build_processed_data.py --write
+```
+
+The rebuild script validates all seven sheet schemas before writing. The committed processed CSVs remain available for running the dashboard without the source workbooks.
 
 ## Project Structure
 
@@ -45,6 +70,7 @@ VELOOP-DATA-ANALYTICS/
 ├── dashboard/
 │   └── app.py
 ├── data/
+│   ├── raw/                   # Source workbooks (kept local, ignored by Git)
 │   └── processed/
 │       ├── daily_activity.csv
 │       ├── feature_events.csv
@@ -55,6 +81,8 @@ VELOOP-DATA-ANALYTICS/
 │       └── users.csv
 ├── notebooks/
 │   └── VELOOP_Data_Pipeline.ipynb
+├── scripts/
+│   └── build_processed_data.py
 ├── outputs/
 │   └── dashboard_screenshots/
 ├── requirements.txt
