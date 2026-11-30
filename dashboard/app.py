@@ -553,6 +553,12 @@ elif page == "Data Quality":
             show(bar(mc, "Missing values", horizontal=True))
     with c2:
         section("Missing Values by Column")
+        missing_interpretations = {
+            ("Task Activity", "task_completed_at"): "Status-aligned; confirm rule",
+            ("Task Activity", "failure_reason"): "Status-aligned; confirm rule",
+            ("Users", "last_login_datetime"): "Pending-verification-aligned; confirm rule",
+            ("Milestones", "session_id"): "Registration-aligned; confirm rule",
+        }
         details = []
         for name, df in datasets.items():
             if df.empty:
@@ -563,9 +569,13 @@ elif page == "Data Quality":
                     details.append({
                         "Dataset": name, "Column": column,
                         "Missing Values": int(count), "Rows Missing (%)": f"{pct:.2f}%",
+                        "Interpretation": missing_interpretations.get(
+                            (name, column), "Needs review"
+                        ),
                     })
         if details:
             table(pd.DataFrame(details).sort_values("Missing Values", ascending=False))
+            note("Interpretations describe observed status or event patterns; confirm the business rule before treating nulls as expected. Fields marked Needs review have no confirmed rule.")
         else:
             note("✅ All columns in loaded datasets are complete.")
 
@@ -601,6 +611,23 @@ elif page == "Data Quality":
         add_check(label, (~source_values.isin(target_values)).sum(),
                   "Check whether the missing parent records should be restored or filtered.")
 
+    def check_session_user_consistency(dataset_name, df):
+        label = f"{dataset_name}.user_id matches its Sessions user_id"
+        required = {"session_id", "user_id"}
+        if not required.issubset(df.columns) or not required.issubset(sessions.columns) or sessions.empty:
+            checks.append({"Check": label, "Affected Records": "—", "Result": "Pending verification",
+                           "Recommended Action": "Required user or session columns are unavailable."})
+            return
+        source = df[["session_id", "user_id"]].dropna()
+        session_owners = sessions[["session_id", "user_id"]].dropna().drop_duplicates("session_id")
+        matched = source.merge(
+            session_owners, on="session_id", how="inner",
+            suffixes=("_source", "_session"), validate="many_to_one",
+        )
+        affected = matched["user_id_source"] != matched["user_id_session"]
+        add_check(label, affected.sum(),
+                  "Review records whose user differs from the owner of the referenced session.")
+
     # Candidate record keys are explicit in these processed CSV schemas.
     check_unique("Users", users, "user_id")
     check_unique("Sessions", sessions, "session_id")
@@ -616,6 +643,7 @@ elif page == "Data Quality":
     for dataset_name, df in [("Task Activity", tasks), ("Feature Events", events),
                              ("Milestones", milestones)]:
         check_reference(dataset_name, df, "session_id", "Sessions", sessions, "session_id")
+        check_session_user_consistency(dataset_name, df)
 
     # The daily aggregate exposes both task counts, so this comparison is direct.
     if has(daily, "completed_task_count", "task_count"):
@@ -638,6 +666,7 @@ elif page == "Data Quality":
 
     # These earlier audit ideas need a confirmed business rule before a record count is meaningful.
     pending_checks = [
+        ("Task viewed versus started timestamp order", "All task rows have task_started_at earlier than task_viewed_at, but the intended field semantics and order are not confirmed."),
         ("Daily task_count versus raw task activity", "The date field used to assign a task to a daily row is not specified."),
         ("Daily activity duration versus raw session duration", "The aggregation, overlap, and unit rules are not specified."),
         ("Daily records matched to session start dates", "Date attribution and timezone rules are not specified."),
