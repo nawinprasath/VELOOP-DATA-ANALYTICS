@@ -714,3 +714,29 @@ elif page == "Data Quality":
 
     table(pd.DataFrame(checks))
     note("Affected record counts above are calculated from the currently loaded CSVs. Pending verification means the available columns do not define a safe comparison rule; no count is guessed. Rewards, Wallet, Withdrawals and Referral business metrics remain unavailable from these datasets.")
+
+    if has(daily, "user_id", "activity_date", "task_count", "completed_task_count"):
+        daily_completed = pd.to_numeric(daily["completed_task_count"], errors="coerce")
+        daily_total = pd.to_numeric(daily["task_count"], errors="coerce")
+        mismatch_mask = daily_completed.notna() & daily_total.notna() & (daily_completed > daily_total)
+        if mismatch_mask.any():
+            mismatch_rows = daily.loc[
+                mismatch_mask,
+                ["user_id", "activity_date", "task_count", "completed_task_count"],
+            ].copy()
+            mismatch_rows["Completed Count Above Task Count"] = (
+                daily_completed.loc[mismatch_mask] - daily_total.loc[mismatch_mask]
+            ).astype(int)
+            with st.expander("Inspect daily task-count review records"):
+                st.caption(
+                    f"{len(mismatch_rows):,} rows have a completed count above the task count. "
+                    "The source dictionary does not specify date attribution, so these records are shown for review; no values are changed."
+                )
+                _stretch(
+                    st.download_button,
+                    "Download all review records",
+                    data=mismatch_rows.to_csv(index=False).encode("utf-8"),
+                    file_name="daily_task_count_review_records.csv",
+                    mime="text/csv",
+                )
+                table(mismatch_rows.head(25))
