@@ -33,6 +33,8 @@ The seven processed CSVs currently contain **65,944 rows**, **11,953 missing cel
 
 Candidate record keys are unique and non-null in the supplied files. User and session references match their parent datasets wherever the reference is present, and rows with a session reference use that session's recorded user. These checks describe the published simulated CSVs and do not establish production data quality.
 
+The source workbook dictionaries identify two confirmed review findings in the supplied data: 466 Sessions rows have no `exit_feature`, although the field is marked Required, and 4 Users rows have negative `days_since_registration` values, although the field's validation is `>=0`. These values are surfaced for correction at source; the dashboard does not invent replacements. Referral detail and task failure-reason nulls align with their conditional definitions in the source dictionaries.
+
 ## Run Locally
 
 ```bash

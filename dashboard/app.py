@@ -555,8 +555,10 @@ elif page == "Data Quality":
         section("Missing Values by Column")
         missing_interpretations = {
             ("Task Activity", "task_completed_at"): "Status-aligned; confirm rule",
-            ("Task Activity", "failure_reason"): "Status-aligned; confirm rule",
-            ("Users", "last_login_datetime"): "Pending-verification-aligned; confirm rule",
+            ("Task Activity", "failure_reason"): "Conditional; aligns with task status",
+            ("Users", "referral_source_detail"): "Conditional; aligns with Referral source",
+            ("Users", "last_login_datetime"): "Conditional; missing only for pending verification",
+            ("Sessions", "exit_feature"): "Required field missing",
             ("Milestones", "session_id"): "Registration-aligned; confirm rule",
         }
         details = []
@@ -575,7 +577,7 @@ elif page == "Data Quality":
                     })
         if details:
             table(pd.DataFrame(details).sort_values("Missing Values", ascending=False))
-            note("Interpretations describe observed status or event patterns; confirm the business rule before treating nulls as expected. Fields marked Needs review have no confirmed rule.")
+            note("Interpretations use source workbook definitions where available. Required-field gaps are review findings; conditional null patterns are not auto-filled. Fields marked Needs review lack a confirmed rule.")
         else:
             note("✅ All columns in loaded datasets are complete.")
 
@@ -644,6 +646,40 @@ elif page == "Data Quality":
                              ("Milestones", milestones)]:
         check_reference(dataset_name, df, "session_id", "Sessions", sessions, "session_id")
         check_session_user_consistency(dataset_name, df)
+
+    # These rules are declared in the supplied workbook data dictionaries.
+    if "exit_feature" in sessions.columns:
+        add_check("Required Sessions.exit_feature is populated", sessions["exit_feature"].isna().sum(),
+                  "Review the source session/event logging; do not infer a missing feature.")
+    else:
+        checks.append({"Check": "Required Sessions.exit_feature is populated", "Affected Records": "—",
+                       "Result": "Pending verification", "Recommended Action": "Required field is unavailable."})
+
+    if "days_since_registration" in users.columns:
+        days_since_registration = pd.to_numeric(users["days_since_registration"], errors="coerce")
+        add_check("Non-negative Users.days_since_registration", (days_since_registration < 0).sum(),
+                  "Review the derived date boundary for negative values; preserve the source values until corrected from an approved rule.")
+    else:
+        checks.append({"Check": "Non-negative Users.days_since_registration", "Affected Records": "—",
+                       "Result": "Pending verification", "Recommended Action": "Required derived field is unavailable."})
+
+    if {"task_status", "failure_reason"}.issubset(tasks.columns):
+        reason_required = tasks["task_status"].isin({"Failed", "Abandoned"})
+        add_check("Failed/Abandoned tasks have failure_reason",
+                  (reason_required & tasks["failure_reason"].isna()).sum(),
+                  "Review failed or abandoned task records without a reason.")
+    else:
+        checks.append({"Check": "Failed/Abandoned tasks have failure_reason", "Affected Records": "—",
+                       "Result": "Pending verification", "Recommended Action": "Task status or failure_reason is unavailable."})
+
+    if {"acquisition_source", "referral_source_detail"}.issubset(users.columns):
+        referral_rows = users["acquisition_source"].astype(str).str.strip().str.casefold().eq("referral")
+        add_check("Referral users have referral_source_detail",
+                  (referral_rows & users["referral_source_detail"].isna()).sum(),
+                  "Review referral-acquired user records without source detail.")
+    else:
+        checks.append({"Check": "Referral users have referral_source_detail", "Affected Records": "—",
+                       "Result": "Pending verification", "Recommended Action": "Acquisition source or referral detail is unavailable."})
 
     # The daily aggregate exposes both task counts, so this comparison is direct.
     if has(daily, "completed_task_count", "task_count"):
