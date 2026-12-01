@@ -37,7 +37,7 @@ Missing cells are 1.4121% of 846,498 cells. Missingness is profiled, not automat
 - Data Dictionary: **94** unique dataset/field pairs; coverage matches all **94/94** columns in the seven processed CSVs with no missing or extra fields. **68/94** definitions are marked inferred/confirm rather than sourced definitions.
 - Wallet, withdrawal, referral conversion, and reward transaction KPIs are explicitly marked unavailable where source data is absent. Proposed properties are not represented as observed production events.
 
-## Executed tests
+- ER diagram and SQL schema have matching column names for all **7/7** tables, including the generated milestone_sk; the diagram enumerates all 95 staging columns.
 
 1. `python -m unittest discover -s tests -p test_*.py -v` — **5 tests passed**. Tests cover quoted CSV parsing, duplicate counting, composite-key checks, nullable/orphan relationship handling, and treating a blank nullable session reference as SQL NULL.
 2. `python scripts/validate_processed_data.py` — **65,944 rows**, **11,953 missing cells**, **0 duplicate rows**, 35 observed event names, and no orphan references or session-owner mismatches.
