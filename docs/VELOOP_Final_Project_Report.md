@@ -1,64 +1,53 @@
 # VELOOP Rewards Analytics — Consolidated Project Report
 
-**Status:** Review draft  
-**Scope:** Repository audit, processed-data profiling, dashboard review, analytics documentation, logical model and staging schema  
-**Data basis:** Seven simulated processed CSV files. No production transaction feed was available.
+**Status:** Task 01 review package for the simulated-data scope. Production source access, business-owner sign-off, and release approval remain pending.
+**Data basis:** Seven processed simulated CSV files; no production transaction feed was supplied.
 
 ## Executive summary
 
-The repository provides a Streamlit dashboard, processed CSV datasets, and pipeline code for engagement, sessions, task activity, feature use, simulated reward-related signals, and data-quality checks. The processed files total **65,944 rows**. The audit found **11,953 missing cells**, **0 exact duplicate rows**, unique/non-null candidate keys, and **0 invalid user/session references** in the checked relationships.
+The repository includes a Streamlit analytics dashboard, seven processed datasets, a documented KPI/event/data dictionary workbook, a logical model, ER diagram source, SQLite staging schema, validation tooling, governance draft, developer handoff, and production integration plan. The dataset totals **65,944 rows** across **94 fields**.
 
-The dashboard and documentation must be read as a demonstration over simulated data. No actual VELOOP Wallet balance or transaction, Withdrawal, Referral conversion, reward amount, or payout data is present. Production performance conclusions are therefore out of scope.
+All displayed dashboard values describe simulated inputs only. The audit found **11,953 missing cells** (1.4121%), **0 exact duplicate rows**, **0 candidate-key duplicates/nulls**, **0 orphan user/session references**, and **0 session-owner mismatches**. The validation script loaded all seven CSVs into the draft SQLite schema with **0 foreign-key violations**.
 
-## Data inventory and evidence
+## Deliverables and verification state
 
-| Processed dataset | Rows | Columns | Observed grain / key |
-|---|---:|---:|---|
-| users.csv | 1,000 | 27 | One user; user_id |
-| sessions.csv | 7,913 | 12 | One session; session_id |
-| daily_activity.csv | 6,667 | 17 | One user and activity date; user_id + activity_date |
-| feature_events.csv | 35,704 | 13 | One event; event_id |
-| task_activity.csv | 9,846 | 12 | One task activity; activity_id |
-| milestones.csv | 4,799 | 6 | One milestone occurrence; warehouse surrogate needed |
-| feature_usage.csv | 15 | 7 | One summary row per feature_name |
-| **Total** | **65,944** | — | Across seven CSV files |
+| Requirement | Evidence | State / remaining gate |
+|---|---|---|
+| KPI catalogue | Documentation workbook: 34 unique KPIs, with calculations, grain, source fields, dashboard location, sample, and limits | Structurally complete for simulated scope; business definitions still need owner approval |
+| Event tracking | Workbook: 35 unique simulated event names and observed counts | Inventory complete for supplied data; exact event triggers and production payload contracts need product-owner confirmation |
+| Data dictionary | Workbook: 94 unique dataset/field entries covering all 94 processed CSV columns | Schema coverage complete; 68 definitions are inferred/confirm and need source-owner confirmation for production |
+| Logical model, ER diagram, SQL schema | `docs/analytics-model/` contains all three artifacts | Logical/staging model complete for current files; not a production transaction schema |
+| Consolidated report, governance, developer handoff | Companion Markdown documents in `docs/` | Package present for review; governance/operational names and approvals must be supplied by VELOOP |
+| Testing and validation | Reproducible validator, five unit tests, dataset profile, SQLite load, and foreign-key check in validation evidence | Simulated-data checks pass; UI regression, security review, production reconciliation, and live integration tests remain unrun |
+| Wallet, Withdrawals, Referrals, reward transactions | Production integration plan documents the proposed contracts and gates | Not implemented: approved production extracts/APIs and owner definitions are missing |
 
-## Profile results
+## Data inventory and observed grain
 
-- Exact duplicate rows: **0** across the seven files.
-- Candidate keys checked: **0 duplicate key values/tuples**; candidate keys are reported non-null in the repository profile.
-- Referential checks: **0 invalid references** for sessions to users; events to users/sessions; tasks to users/sessions; milestones to users/sessions. Milestones.session_id is nullable.
-- Missing cells: **11,953** total—Task Activity **10,494**, Users **953**, Sessions **466**, Milestones **40**.
-- Confirmed dictionary-based findings in the source workbook: **466** Sessions rows are missing exit_feature although its source definition says Required; **4** Users rows have negative days_since_registration despite a >=0 rule.
-- Pending definition: **423** Daily Activity rows have completed_task_count > task_count; the source dictionary does not define the task counts' date basis or aggregation semantics.
-- Missing cells are not automatically defects; interpret them against status and source-field rules.
+| Dataset | Rows × columns | Observed grain/key |
+|---|---:|---|
+| Users | 1,000 × 27 | One user; user_id |
+| Daily Activity | 6,667 × 17 | One user/date; user_id + activity_date |
+| Sessions | 7,913 × 12 | One session; session_id |
+| Task Activity | 9,846 × 12 | One activity; activity_id |
+| Feature Events | 35,704 × 13 | One event; event_id |
+| Feature Usage | 15 × 7 | One summary row per feature_name |
+| Milestones | 4,799 × 6 | One occurrence; warehouse-generated milestone_sk required |
 
-## Dashboard and analytics documentation
+## Quality findings and interpretation
 
-The dashboard reads the seven processed files and contains Executive Overview, User Engagement, Task Performance, Feature Usage, Product Activity, and Data Quality views. Data-quality checks distinguish observed file properties from checks awaiting confirmed business definitions.
+- Missing cells by dataset: Users 953; Daily Activity 0; Sessions 466; Task Activity 10,494; Feature Events 0; Feature Usage 0; Milestones 40.
+- The 466 missing Sessions.exit_feature values conflict with the source dictionary's Required rule. Four Users.days_since_registration values are negative despite a >=0 rule. These remain visible source-quality findings; no values are imputed.
+- 423 Daily Activity rows have completed_task_count > task_count. Their date-basis and aggregation semantics are undefined, so these are pending owner interpretation rather than confirmed defects.
+- Missing failure reasons on Failed/Abandoned task rows and missing referral detail on referral-acquired users both measured zero in the supplied data.
+- The 40 missing Milestones.session_id values are nullable; they are not treated as broken references.
 
-The documentation workbook contains **34 KPI entries**, **35 observed event names** with tracking notes, and **94 processed-field dictionary entries**. The logical model, ER diagram source, and SQLite-compatible staging SQL schema are in docs/analytics-model/.
+## Production integration boundary
 
-## Known limitations and risks
+No withdrawal table/field, wallet transaction/balance amount, qualified referral lifecycle, or reward-credit/payout ledger is included. `wallet_activity`, `referral_activity`, reward flags, and daily claim markers are simulated activity indicators only. They cannot support financial or conversion claims.
 
-1. All seven datasets are simulated; counts do not describe production users or business performance.
-2. wallet_activity, referral_activity, reward-related flags and claim markers are activity signals only. They do not provide balances, amounts, conversion, credits or payouts.
-3. No withdrawal dataset or field exists.
-4. feature_usage is a derived aggregate snapshot and should not be treated as raw event data.
-5. The source user file includes personal fields such as name, email, city and referral code; analytical use should minimize exposure.
-6. Daily activity timezone/grain, task metric definitions, production event deduplication and retention rules need owner confirmation.
+[The production integration plan](VELOOP_Production_Integration_Plan.md) specifies the recommended restricted ingestion, pseudonymous identity, canonical transaction facts, validation/reconciliation gates, and minimum VELOOP source contracts. The production connector must remain unimplemented until access, status/amount/time definitions, privacy controls, and acceptance criteria are approved.
 
-## Deliverables and review state
+## Review and release gates
 
-- Repository audit and dashboard wording update: dashboard/app.py change is limited to the task-count check label/recommendation and is staged on the review branch.
-- KPI catalogue, event tracking notes and data dictionary: docs/VELOOP_Analytics_Documentation_Pack.xlsx.
-- Logical data model: docs/analytics-model/VELOOP_Logical_Data_Model.md.
-- ER diagram source: docs/analytics-model/VELOOP_ER_Diagram.mmd.
-- Staging SQL: docs/analytics-model/VELOOP_Analytics_Schema.sql.
-- Governance, developer handoff and validation evidence: companion documents in this folder.
+The work is staged on branch `codex/task01-completion-20261201` for owner review. Before final production approval, VELOOP owners must confirm inferred dictionary definitions, event triggers, daily date basis/timezone, task metric semantics, privacy/retention/access policy, production source ownership, and transaction status/amount/reversal rules. Then run the documented checks against approved production extracts, perform non-production integration and dashboard acceptance tests, and obtain release sign-off.
 
-These are review-branch drafts. They have not been merged to main or deployed.
-
-## Decisions needed
-
-Before production adoption, the VELOOP data/product owners should confirm daily date basis and timezone, task count definitions, production event contracts and deduplication, privacy/retention/access rules, and transaction sources and definitions for Wallet, Withdrawals, Referrals and reward credits.
