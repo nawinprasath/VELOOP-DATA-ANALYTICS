@@ -686,8 +686,8 @@ elif page == "Data Quality":
         completed = pd.to_numeric(daily["completed_task_count"], errors="coerce")
         total = pd.to_numeric(daily["task_count"], errors="coerce")
         invalid = completed.notna() & total.notna() & (completed > total)
-        add_check("Daily completed_task_count does not exceed task_count", invalid.sum(),
-                  "Inspect affected daily rows and confirm the aggregation logic.")
+        add_check("Potential task count date-basis mismatch", invalid.sum(),
+                  "Review flagged rows. If task_count uses task-view date and completed_task_count uses completion date, this may be expected. Confirm against the source definitions.")
     else:
         checks.append({"Check": "Daily completed_task_count does not exceed task_count", "Affected Records": "—",
                        "Result": "Pending verification", "Recommended Action": "Required daily count columns are unavailable."})
