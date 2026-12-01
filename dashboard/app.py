@@ -7,7 +7,12 @@ from pathlib import Path
 # ============================================================
 # PAGE CONFIG
 # ============================================================
-st.set_page_config(page_title="VELOOP | Analytics", page_icon="📊", layout="wide")
+st.set_page_config(
+    page_title="VELOOP | Analytics",
+    page_icon="📊",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
 # ============================================================
 # DATA LOADING (original path preserved; extra fallbacks added)
@@ -89,6 +94,35 @@ st.markdown(f"""
 html, body, .stApp, [class*="css"] {{ font-family:'Inter',system-ui,sans-serif; }}
 .stApp {{ background:var(--bg); color:var(--text); }}
 header[data-testid="stHeader"] {{ background:transparent; }}
+/* Keep the sidebar toggle easy to find in both expanded and collapsed states. */
+[data-testid="stSidebarCollapsedControl"],
+[data-testid="collapsedControl"],
+[data-testid="stSidebarCollapseButton"] {{
+    visibility:visible !important;
+    opacity:1 !important;
+    z-index:1000 !important;
+}}
+[data-testid="stSidebarCollapsedControl"] button,
+[data-testid="collapsedControl"] button,
+[data-testid="stSidebarCollapseButton"] button,
+button[data-testid="stSidebarCollapsedControl"],
+button[data-testid="collapsedControl"],
+button[data-testid="stSidebarCollapseButton"] {{
+    min-width:44px !important;
+    min-height:44px !important;
+    color:#fff !important;
+    background:{T['accent']} !important;
+    border:2px solid #fff !important;
+    border-radius:0 10px 10px 0 !important;
+    box-shadow:0 2px 10px rgba(15,23,42,.22) !important;
+    opacity:1 !important;
+}}
+[data-testid="stSidebarCollapsedControl"] svg,
+[data-testid="collapsedControl"] svg,
+[data-testid="stSidebarCollapseButton"] svg {{
+    color:#fff !important;
+    fill:#fff !important;
+}}
 .block-container {{ padding:2rem 2.2rem 3rem; max-width:1400px; }}
 h1,h2,h3,h4,p,span,label,li,div[data-testid="stMarkdownContainer"] {{ color:var(--text); }}
 [data-testid="stSidebar"], [data-testid="stSidebar"]>div:first-child {{
