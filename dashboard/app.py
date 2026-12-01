@@ -112,13 +112,13 @@ button[aria-label="Expand sidebar"],
 button[data-testid="stSidebarCollapsedControl"],
 button[data-testid="collapsedControl"],
 button[data-testid="stSidebarCollapseButton"] {{
-    min-width:44px !important;
-    min-height:44px !important;
+    min-width:36px !important;
+    min-height:36px !important;
     color:#fff !important;
     background:{T['accent']} !important;
-    border:2px solid #fff !important;
-    border-radius:0 10px 10px 0 !important;
-    box-shadow:0 2px 10px rgba(15,23,42,.22) !important;
+    border:1px solid #fff !important;
+    border-radius:0 8px 8px 0 !important;
+    box-shadow:0 1px 6px rgba(15,23,42,.20) !important;
     opacity:1 !important;
 }}
 [data-testid="stSidebarCollapsedControl"] svg,
