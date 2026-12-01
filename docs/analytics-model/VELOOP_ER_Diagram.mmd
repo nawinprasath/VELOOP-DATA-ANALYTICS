@@ -1,0 +1,67 @@
+erDiagram
+    USERS ||--o{ SESSIONS : has
+    USERS ||--o{ DAILY_ACTIVITY : has
+    USERS ||--o{ FEATURE_EVENTS : generates
+    SESSIONS ||--o{ FEATURE_EVENTS : contains
+    USERS ||--o{ TASK_ACTIVITY : performs
+    SESSIONS ||--o{ TASK_ACTIVITY : contains
+    USERS ||--o{ MILESTONES : reaches
+    SESSIONS o|--o{ MILESTONES : associated_with
+    %% FEATURE_USAGE is a pre-aggregated snapshot keyed by feature_name.
+    %% It has no enforced relationship or row-level foreign key to FEATURE_EVENTS.
+
+    USERS {
+        string user_id PK
+        string email
+        string account_status
+        datetime registration_datetime
+    }
+    SESSIONS {
+        string session_id PK
+        string user_id FK
+        datetime session_start
+        datetime session_end
+        int session_duration_seconds
+    }
+    DAILY_ACTIVITY {
+        string user_id PK,FK
+        date activity_date PK
+        int session_count
+        int event_count
+        int task_count
+        int completed_task_count
+    }
+    FEATURE_EVENTS {
+        string event_id PK
+        string user_id FK
+        string session_id FK
+        datetime event_datetime
+        string feature_name
+        string event_name
+        string event_status
+    }
+    TASK_ACTIVITY {
+        string activity_id PK
+        string user_id FK
+        string session_id FK
+        string task_id
+        datetime task_viewed_at
+        datetime task_started_at
+        datetime task_completed_at
+        string task_status
+    }
+    MILESTONES {
+        int milestone_sk PK "warehouse generated"
+        string user_id FK
+        string session_id FK "nullable"
+        string milestone_type
+        datetime milestone_datetime
+    }
+    FEATURE_USAGE {
+        string feature_name PK
+        int unique_users
+        int total_events
+        int sessions_with_feature
+        int users_with_success_event
+    }
+
