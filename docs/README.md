@@ -8,3 +8,8 @@ These files are review drafts based on the seven processed simulated CSV dataset
 - [SQLite-compatible staging schema](analytics-model/VELOOP_Analytics_Schema.sql)
 
 Review open definitions in the model before adopting the schema. Production Wallet, Withdrawals, Referrals, and reward transaction sources are not included in the current dataset.
+
+- [Consolidated project report](VELOOP_Final_Project_Report.md)
+- [Data governance draft](VELOOP_Data_Governance.md)
+- [Developer handoff](VELOOP_Developer_Handoff.md)
+- [Validation evidence](VELOOP_Validation_Evidence.md)
