@@ -17,6 +17,19 @@ An interactive Streamlit dashboard and source-data analysis notebook for explori
 - **Product Activity:** Simulated reward-related event and claim signals, plus coverage status for requested product areas.
 - **Data Quality:** Dynamic missing-value and duplicate profiling, supported validation checks, recommendations, and checks pending a confirmed business rule.
 
+## Task 01 Documentation and Validation
+
+The [documentation index](docs/README.md) links the KPI catalogue, event tracking inventory, data dictionary, logical model, ER diagram, SQL staging schema, consolidated report, governance draft, developer handoff, validation evidence, and production integration plan.
+
+Run the repository validation from the project root:
+
+```text
+python -m unittest discover -s tests -p test_*.py -v
+python scripts/validate_processed_data.py
+```
+
+These checks cover the supplied simulated CSVs and staging schema only. They do not connect to VELOOP production transactions.
+
 ## Data Scope and Limitations
 
 The dashboard uses seven processed CSV files in `data/processed/`. The public repository does not include the original Excel workbooks.
