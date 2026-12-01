@@ -33,7 +33,7 @@ Missing cells are 1.4121% of 846,498 cells. Missingness is profiled, not automat
 
 - The workbook has four sheets: Start Here, KPI Catalogue, Event Tracking, and Data Dictionary.
 - KPI Catalogue: **34** uniquely identified entries; each entry has a KPI name, definition/calculation, grain, source fields, dashboard page, sample value, and limitation/status.
-- Event Tracking: **35** unique observed event names; all six inventory fields are populated. The workbook labels the triggers as simulated observations whose exact production definition requires owner confirmation.
+- Event Tracking: **35** unique observed event names; all six inventory fields are populated. The documented 35 event row counts and status distributions match the processed Feature Events CSV exactly. The workbook labels the triggers as simulated observations whose exact production definition requires owner confirmation.
 - Data Dictionary: **94** unique dataset/field pairs; coverage matches all **94/94** columns in the seven processed CSVs with no missing or extra fields. **68/94** definitions are marked inferred/confirm rather than sourced definitions.
 - Wallet, withdrawal, referral conversion, and reward transaction KPIs are explicitly marked unavailable where source data is absent. Proposed properties are not represented as observed production events.
 
