@@ -6,7 +6,7 @@
 
 ## Model overview
 
-The model has a user entity at its center, with session, daily activity, event, task activity, and milestone records linked by the identifiers present in the processed files. `feature_usage` is a pre-aggregated feature summary derived from activity, so it is kept separate from the user-level event facts. The SQL schema is a SQLite-compatible logical/staging schema that preserves source fields and enforces only relationships supported by the current files.
+The model has a user entity at its center, with session, daily activity, event, task activity, and milestone records linked by the identifiers present in the processed files. `feature_usage` is a pre-aggregated feature summary derived from activity, so it is kept separate from the user-level event facts. The SQL schema is a SQLite-compatible logical/staging schema that preserves source fields and enforces only relationships supported by the current files. The ER diagram enumerates all 95 staging columns and has been checked against the SQL table definitions.
 
 ## Entities and observed grain
 
