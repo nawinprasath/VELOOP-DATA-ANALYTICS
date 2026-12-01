@@ -112,8 +112,8 @@ button[aria-label="Expand sidebar"],
 button[data-testid="stSidebarCollapsedControl"],
 button[data-testid="collapsedControl"],
 button[data-testid="stSidebarCollapseButton"] {{
-    min-width:36px !important;
-    min-height:36px !important;
+    min-width:30px !important;
+    min-height:30px !important;
     color:#fff !important;
     background:{T['accent']} !important;
     border:1px solid #fff !important;
