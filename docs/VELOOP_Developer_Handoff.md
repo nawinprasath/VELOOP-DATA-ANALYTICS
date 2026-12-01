@@ -1,64 +1,59 @@
 # VELOOP Rewards Analytics — Developer Handoff
 
-**Status:** Draft handoff for review  
-**Repository:** nawinprasath/VELOOP-DATA-ANALYTICS  
-**Review branch:** docs/velop-data-model-review
+**Status:** Handoff package for review; not a production deployment handoff.
+**Repository:** nawinprasath/VELOOP-DATA-ANALYTICS
+**Review branch:** codex/task01-completion-20261201
 
 ## Repository map
 
-- dashboard/app.py — Streamlit dashboard.
-- data/processed/ — seven CSVs used by the dashboard.
-- scripts/build_processed_data.py — validates source workbook sheets and can rebuild processed CSVs.
-- notebooks/ — analysis/pipeline notebook.
-- outputs/ — analytics reports and dashboard screenshots (existing project artifacts).
-- docs/ — review drafts: KPI/event/data dictionary workbook, logical model, ER diagram source, schema, this handoff and companion governance/report/evidence.
+- `dashboard/app.py` — Streamlit dashboard.
+- `data/processed/` — seven simulated CSV files used by the dashboard.
+- `scripts/build_processed_data.py` — validates source workbook sheets and can rebuild the processed CSVs.
+- `scripts/validate_processed_data.py` — read-only CSV profiling, key/reference checks, and optional in-memory SQLite staging validation.
+- `tests/test_validate_processed_data.py` — standard-library unittest coverage for validator behavior.
+- `notebooks/` — source analysis/pipeline notebook.
+- `outputs/` — existing reports and dashboard screenshots.
+- `docs/` — KPI/event/data dictionary workbook; logical model, ER diagram, SQL schema; consolidated report; governance; validation evidence; production integration plan.
 
-The source workbooks belong under data/raw/ locally and are ignored by Git. They are not in the public repository.
+The documentation workbook is `docs/VELOOP_Analytics_Documentation_Pack.xlsx`. It covers 34 KPIs, 35 observed simulated event names, and all 94 processed CSV fields. 68 field definitions and all production event triggers still require source/business-owner confirmation.
 
 ## Local setup
 
 From the repository root:
 
-1. Create a Python virtual environment using your operating system's standard command.
-2. Activate it.
-3. Install dependencies with **pip install -r requirements.txt**.
-4. Launch the dashboard with **streamlit run dashboard/app.py**.
+1. Create and activate a Python virtual environment.
+2. Install dependencies with `pip install -r requirements.txt`.
+3. Launch the dashboard with `streamlit run dashboard/app.py`.
 
-The dashboard searches for processed files in data/processed/ and supported fallback locations relative to the dashboard directory. Keep the normal repository location unless a deployment platform requires otherwise.
+The dashboard reads only processed CSVs in its configured repository-relative locations. Current files are simulated; do not label them production metrics.
 
-## Processed-data rebuild
+## Validation and evidence
 
-The source workbooks expected by scripts/build_processed_data.py are:
+From the repository root run:
 
-- data/raw/VELoop_Rewards_Data_01.xlsx
-- data/raw/VELOOP_Simulated_User_Behavior_1000.xlsx
+```text
+python -m unittest discover -s tests -p test_*.py -v
+python scripts/validate_processed_data.py
+```
 
-First run schema inspection without writing: **python scripts/build_processed_data.py**
+The validator is read-only by default. It prints JSON to stdout. `--output <path>` is optional and writes only the generated report. To inspect a different data copy, pass `--data-dir <path>`; to test a schema file, pass `--schema-path <path>`.
 
-After reviewing schema validation, rebuild explicitly: **python scripts/build_processed_data.py --write**
+For a processed-data rebuild, first run `python scripts/build_processed_data.py` to inspect source workbook schemas. Only run `python scripts/build_processed_data.py --write` after reviewing and approving the expected outputs; that command rewrites the processed CSV files.
 
-The rebuild command writes the seven output CSVs. Do not use --write until approved source workbooks and expected output changes are confirmed.
+## Model and production boundary
 
-## Data/model handoff
+- Consult `docs/analytics-model/VELOOP_Logical_Data_Model.md` for grains, keys, relationships, and open decisions.
+- `docs/analytics-model/VELOOP_Analytics_Schema.sql` is a SQLite-compatible staging design for the seven current simulated files, not a production warehouse schema.
+- `feature_usage` is a derived aggregate snapshot, not raw event data.
+- `milestones.csv` has no source milestone identifier; the staging loader generates `milestone_sk`.
+- Wallet, withdrawal, referral conversion, and reward-value metrics are unavailable from the current source files. Do not derive them from flags or claim markers.
+- Follow `docs/VELOOP_Production_Integration_Plan.md` for requested source contracts and implementation gates.
 
-- Consult docs/analytics-model/VELOOP_Logical_Data_Model.md for grains, keys, relationships and open decisions.
-- docs/analytics-model/VELOOP_Analytics_Schema.sql is a SQLite-compatible staging design, not a production warehouse schema.
-- feature_usage is a derived summary; it is not an event fact.
-- milestones.csv has no source milestone identifier; the staging schema assigns a generated milestone_sk.
-- Confirm date/timezone and task-count definitions before treating review findings as defects.
-- All current data is simulated. Do not describe dashboard values as actual production metrics.
+## Production handoff prerequisites
 
-## Production integration checklist
+1. VELOOP system/data owners provide approved read-only source access or representative extracts and schema/refresh contracts.
+2. Product/business owners confirm event triggers, KPI calculations, task date basis, timezone, transaction statuses, amounts/units, reversals, and deduplication.
+3. Data/privacy owners approve identifiers, pseudonymization, permitted fields, access audience, retention, and incident handling.
+4. Engineering runs non-production load/reconciliation and dashboard acceptance tests, then documents environment secrets, monitoring, rollback, and deployment ownership.
 
-1. Obtain approved, least-privilege read access and source contracts from VELOOP owners.
-2. Map source user identity to an approved analytics key; avoid exposing direct identifiers in dashboard layers.
-3. Agree event/transaction IDs, deduplication, status lifecycle, retries/reversals, amount/currency, timestamps/timezone and refresh expectations.
-4. Add Wallet, Withdrawal, Referral conversion and reward-credit entities only from real approved transaction sources.
-5. Implement staging and reconciliation with source counts and controlled exception reporting.
-6. Have business owners approve KPI definitions and acceptance criteria; have data/privacy owners approve field use, retention and audience.
-7. Validate in non-production; review dashboard labels and access before release.
-8. Document deployment owner, environment configuration, monitoring and rollback procedure.
-
-## Current release boundary
-
-The files in this branch are drafts for review. They have not been merged to main, and no deployment was initiated. Merge and deployment must follow the repository owner's review and release process.
+Until those prerequisites are met and approved, no production connector is implemented and no deployment should be treated as a live VELOOP transaction analytics system.
