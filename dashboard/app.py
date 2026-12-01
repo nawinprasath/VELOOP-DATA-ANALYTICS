@@ -97,7 +97,9 @@ header[data-testid="stHeader"] {{ background:transparent; }}
 /* Keep the sidebar toggle easy to find in both expanded and collapsed states. */
 [data-testid="stSidebarCollapsedControl"],
 [data-testid="collapsedControl"],
-[data-testid="stSidebarCollapseButton"] {{
+[data-testid="stSidebarCollapseButton"],
+button[data-testid="stExpandSidebarButton"],
+button[aria-label="Expand sidebar"] {{
     visibility:visible !important;
     opacity:1 !important;
     z-index:1000 !important;
@@ -105,6 +107,8 @@ header[data-testid="stHeader"] {{ background:transparent; }}
 [data-testid="stSidebarCollapsedControl"] button,
 [data-testid="collapsedControl"] button,
 [data-testid="stSidebarCollapseButton"] button,
+button[data-testid="stExpandSidebarButton"],
+button[aria-label="Expand sidebar"],
 button[data-testid="stSidebarCollapsedControl"],
 button[data-testid="collapsedControl"],
 button[data-testid="stSidebarCollapseButton"] {{
@@ -119,7 +123,9 @@ button[data-testid="stSidebarCollapseButton"] {{
 }}
 [data-testid="stSidebarCollapsedControl"] svg,
 [data-testid="collapsedControl"] svg,
-[data-testid="stSidebarCollapseButton"] svg {{
+[data-testid="stSidebarCollapseButton"] svg,
+button[data-testid="stExpandSidebarButton"] svg,
+button[aria-label="Expand sidebar"] svg {{
     color:#fff !important;
     fill:#fff !important;
 }}
