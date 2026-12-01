@@ -7,14 +7,36 @@ erDiagram
     SESSIONS ||--o{ TASK_ACTIVITY : contains
     USERS ||--o{ MILESTONES : reaches
     SESSIONS o|--o{ MILESTONES : associated_with
-    %% FEATURE_USAGE is a pre-aggregated snapshot keyed by feature_name.
-    %% It has no enforced relationship or row-level foreign key to FEATURE_EVENTS.
+    %% FEATURE_USAGE is a derived snapshot keyed by feature_name, not a user-level fact.
 
     USERS {
         string user_id PK
+        string full_name
         string email
-        string account_status
+        int age
+        string gender
+        string state
+        string city
         datetime registration_datetime
+        string acquisition_source
+        string referral_source_detail
+        string primary_device
+        string platform
+        string account_status
+        string email_verification_status
+        string onboarding_status
+        datetime last_login_datetime
+        int lifetime_sessions
+        int active_days
+        int xp_balance
+        string referral_code
+        float days_since_registration
+        string is_active_7d
+        string is_active_30d
+        string consent_status
+        string marketing_opt_in
+        string account_created_via
+        string country
     }
     SESSIONS {
         string session_id PK
@@ -22,14 +44,32 @@ erDiagram
         datetime session_start
         datetime session_end
         int session_duration_seconds
+        string device
+        string platform
+        string entry_point
+        string exit_feature
+        int events_in_session
+        int features_used_count
+        string session_status
     }
     DAILY_ACTIVITY {
         string user_id PK,FK
         date activity_date PK
         int session_count
+        float session_duration_minutes
         int event_count
+        int feature_count
         int task_count
         int completed_task_count
+        int reward_activity_count
+        int xp_activity_count
+        string streak_activity
+        string daily_reward_claimed
+        string mission_activity
+        string spin_activity
+        string referral_activity
+        string wallet_activity
+        string active_flag
     }
     FEATURE_EVENTS {
         string event_id PK
@@ -39,23 +79,35 @@ erDiagram
         string feature_name
         string event_name
         string event_status
+        string device
+        string platform
+        string acquisition_source
+        int sequence_number
+        string reward_related_flag
+        string xp_related_flag
     }
     TASK_ACTIVITY {
         string activity_id PK
         string user_id FK
-        string session_id FK
         string task_id
+        string task_category
         datetime task_viewed_at
         datetime task_started_at
         datetime task_completed_at
         string task_status
+        string failure_reason
+        string reward_status
+        string device
+        string session_id FK
     }
     MILESTONES {
-        int milestone_sk PK "warehouse generated"
+        int milestone_sk PK "warehouse-generated; absent in source CSV"
         string user_id FK
-        string session_id FK "nullable"
         string milestone_type
         datetime milestone_datetime
+        float milestone_value
+        string source_event
+        string session_id FK "nullable"
     }
     FEATURE_USAGE {
         string feature_name PK
@@ -63,5 +115,6 @@ erDiagram
         int total_events
         int sessions_with_feature
         int users_with_success_event
+        float events_per_user
+        float sessions_per_user
     }
-
