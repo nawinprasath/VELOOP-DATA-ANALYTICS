@@ -34,6 +34,7 @@ Names and operational contacts should be filled in by VELOOP; none are invented 
 - Label each check as Pass, Review, or Pending definition; never auto-correct values without an approved rule.
 - Preserve source values and produce a reviewable exception report for failures.
 - Current issues to track: 466 required Sessions.exit_feature values missing; 4 negative Users.days_since_registration values; 423 daily task-count comparisons pending definition.
+- The documentation workbook contains 68 of 94 field definitions marked inferred/confirm, and the exact production triggers for all 35 observed events need product-owner confirmation before those items become production contracts.
 - Reconfirm profile numbers on every production refresh; simulated-file figures are baseline evidence only.
 
 ## 5. Access, retention and sharing
