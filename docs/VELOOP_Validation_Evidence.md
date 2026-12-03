@@ -46,3 +46,14 @@ Missing cells are 1.4121% of 846,498 cells. Missingness is profiled, not automat
 ## Limits of this evidence
 
 This validates the simulated CSV profile and draft SQLite staging schema only. It is not a full Streamlit UI regression suite, production integration test, security review, reconciliation against live ledger totals, or business-owner approval. No actual Wallet, Withdrawal, Referral conversion, reward amount, wallet-credit, or payout transaction data is present. Re-run the checks on each approved production extract and preserve its dated version and source hashes.
+
+## Local rerun — 2026-12-03
+
+The checks were rerun from the local GitHub ZIP copy. The run covered the seven processed simulated CSV files only; no production data was used.
+
+- Unit tests: 5 passed.
+- Processed-data validator: 65,944 rows, 11,953 missing cells, and 0 exact duplicate rows.
+- SQLite staging validation: 7 tables and 65,944 rows loaded; 0 foreign-key violations.
+- Event inventory: 35 observed event names.
+
+This rerun does not independently re-verify the GitHub source hashes listed above. It is not a production integration test or business-owner approval.
