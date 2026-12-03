@@ -23,8 +23,8 @@ The [documentation index](docs/README.md) links the KPI catalogue, event trackin
 
 Run the repository validation from the project root:
 
-```text
-python -m unittest discover -s tests -p test_*.py -v
+```bash
+python -m unittest discover -s tests -p "test_*.py" -v
 python scripts/validate_processed_data.py
 ```
 
@@ -37,16 +37,16 @@ The dashboard uses seven processed CSV files in `data/processed/`. The public re
 - Reward-related event flags and daily reward claim markers support activity counts only. They do not provide reward amounts, wallet credits, or payout transactions.
 - Daily activity contains simulated `referral_activity` and `wallet_activity` Yes/No flags. These show activity signals only; they do not establish referral conversion, wallet balances, or transaction amounts.
 - No withdrawal dataset or withdrawal field is present.
-- Referral conversion, wallet balance, reward value, and withdrawal analytics need transaction-level data and confirmed business definitions. They are shown as unavailable; no business figures are inferred.
+- **Production transaction analytics are pending because the required transaction-level data was not provided.** Wallet balances, withdrawals, referral conversions, and reward payouts cannot be verified or calculated from the supplied simulated datasets. These metrics can be integrated once the relevant transaction data and confirmed business definitions are available.
 - Data Quality checks report properties of the supplied files. A check is marked pending verification when the files do not define a safe comparison rule.
 
 ## Verified Data Quality Profile
 
 The seven processed CSVs currently contain **65,944 rows**, **11,953 missing cells**, and **0 exact duplicate rows**. Missing cells are concentrated in Task Activity (10,494), Users (953), Sessions (466), and Milestones (40). These are missing-cell counts, not a count of confirmed defects. The Data Quality page shows observed status or event patterns separately from fields that still need review.
 
-Candidate record keys are unique and non-null in the supplied files. User and session references match their parent datasets wherever the reference is present, and rows with a session reference use that session's recorded user. These checks describe the published simulated CSVs and do not establish production data quality.
+The configured record-key fields are unique and non-null in the supplied files. User and session references match their parent datasets wherever the reference is present, and rows with a session reference use that session's recorded user. These checks describe the published simulated CSVs and do not establish production data quality.
 
-The source workbook dictionaries identify two confirmed review findings in the supplied data: 466 Sessions rows have no `exit_feature`, although the field is marked Required, and 4 Users rows have negative `days_since_registration` values, although the field's validation is `>=0`. These values are surfaced for correction at source; the dashboard does not invent replacements. Referral detail and task failure-reason nulls align with their conditional definitions in the source dictionaries.
+The provided source workbook dictionaries identify two confirmed review findings in the supplied data: 466 Sessions rows have no `exit_feature`, although the field is marked Required, and 4 Users rows have negative `days_since_registration` values, although the field's validation is `>=0`. These values are surfaced for correction at source; the dashboard does not invent replacements. Referral detail and task failure-reason nulls align with their conditional definitions in the source dictionaries.
 
 ## Run Locally
 
@@ -108,7 +108,7 @@ VELOOP-DATA-ANALYTICS/
 
 - Data cleaning and processed datasets: included.
 - Interactive dashboard and data quality profiling: available in this repository.
-- Product analytics backed by actual rewards, wallet, withdrawal, or referral transactions: pending source data and business definitions.
+- Production transaction analytics for wallet balances, withdrawals, referral conversions, and reward payouts: pending because the required transaction-level data and business definitions were not provided.
 - GitHub source: [nawinprasath/VELOOP-DATA-ANALYTICS](https://github.com/nawinprasath/VELOOP-DATA-ANALYTICS).
 - Dashboard: [veloop-rewards-analytics.streamlit.app](https://veloop-rewards-analytics.streamlit.app/).
 
